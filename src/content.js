@@ -64,7 +64,7 @@ function draw(row, rule, level) {
   button.className = 'reaction';
   button.dataset.level = rule ? level : 0;
   button.setAttribute('aria-label', rule ? `감정 바꾸기: 지금은 ${nameOf(rule)}` : '감정 붙이기');
-  if (rule) button.append(...Array.from({ length: level === 3 ? 3 : 1 }, () => stickerSpan(rule)));
+  if (rule) button.append(...Array.from({ length: level }, () => stickerSpan(rule)));
   else button.append(Object.assign(document.createElement('span'), { className: 'reaction-add', textContent: '+' }));
   row.append(button);
   row.dataset.reaction = rule ? keyOf(rule) : '';
