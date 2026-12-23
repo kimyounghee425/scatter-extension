@@ -38,7 +38,8 @@ function ruleRow(rule, i) {
   });
   open.setAttribute('aria-expanded', picking === i);
 
-  const words = el('input', {
+  const words = el('textarea', {
+    rows: 1,
     value: rule.words.join(', '),
     placeholder: '단어, 단어',
     ariaLabel: '반응할 단어, 쉼표로 구분',
@@ -106,7 +107,7 @@ function tryOut(play) {
   const hit = findReaction(text, rules());
   show(hit?.rule, play);
   $('why').textContent = hit
-    ? `찾은 단어: ‘${hit.word}’ → ${STICKERS[hit.rule.sticker][0]} 스티커`
+    ? `찾은 단어: ${hit.words.map(w => `‘${w}’`).join(', ')} → ${STICKERS[hit.rule.sticker][0]} 스티커`
     : text ? '맞는 단어가 없어서 가만히 있어요.' : '';
 }
 
@@ -120,7 +121,7 @@ $('test').oninput = () => tryOut(true);
 $('add').onclick = () => {
   picking = -1;
   edit(all => all.push({ words: [], sticker: 'heart', move: 'beat' }));
-  $('rules').lastElementChild.querySelector('input').focus();
+  $('rules').lastElementChild.querySelector('textarea').focus();
 };
 $('reset').onclick = () => {
   if (!confirm('고친 내용이 사라져요. 되돌릴까요?')) return;

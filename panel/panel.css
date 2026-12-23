@@ -19,6 +19,7 @@ input:not([type=checkbox]), select { width: 100%; height: 36px; padding: 0 10px;
 #faceSticker { position: absolute; right: -14px; top: -10px; width: 38px; height: 38px; }
 #faceSticker svg, .art svg { display: block; width: 100%; height: 100%; }
 #why { min-height: 20px; }
+textarea { width: 100%; min-height: 36px; max-height: 100px; padding: 7px 10px; border: 1px solid #3a3a3d; border-radius: 8px; background: #202022; font: inherit; color: inherit; resize: none; field-sizing: content; }
 ul { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid #2e2e30; }
 li { display: grid; grid-template-columns: 40px 1fr 106px 32px; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid #2e2e30; }
 .art { width: 40px; height: 40px; padding: 5px; }

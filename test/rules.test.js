@@ -4,7 +4,7 @@ const { DEFAULT_RULES, COMMON, findReaction, rulesFor } = require('../src/rules.
 
 const sticker = text => findReaction(text, DEFAULT_RULES)?.rule.sticker;
 
-test('가장 먼저 나온 단어 하나만 적용', () => {
+test('단서 수가 같으면 먼저 나온 쪽', () => {
   assert.equal(sticker('한숨을 쉬더니 웃음을 터뜨렸다.'), 'puff');
   assert.equal(sticker('웃음을 터뜨리더니 한숨을 쉬었다.'), 'star');
 });
@@ -25,4 +25,14 @@ test('캐릭터 전용 → 공통 → 기본 순서로 규칙 선택', () => {
   assert.equal(rulesFor({ 에리나: mine, [COMMON]: common }, '다른 캐릭터'), common);
   assert.equal(rulesFor({}, '에리나'), DEFAULT_RULES);
   assert.equal(rulesFor({}, 'constructor'), DEFAULT_RULES);
+});
+test('단서가 많은 감정이 먼저 나온 단어를 이김', () => {
+  assert.equal(sticker('순간 얼어붙었다. 겁을 줬는데 상대는 웃었다. 주먹을 꽉 쥐었다. 목소리가 낮아졌고 눈이 가늘어졌다.'), 'vein');
+});
+test('같은 단어의 반복은 한 번으로 계산', () => {
+  assert.equal(sticker('웃었다. 또 웃었다. 분노로 주먹을 쥐었다.'), 'vein');
+});
+test('띄어 쓴 단어는 한 문장에 순서대로 있을 때만 적용', () => {
+  assert.equal(sticker('고개를 아주 살짝 기울였다.'), 'ask');
+  assert.equal(sticker('고개를 들었다. 우산을 기울였다.'), undefined);
 });
