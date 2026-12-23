@@ -1,0 +1,29 @@
+* { box-sizing: border-box; min-width: 0; }
+body { width: 380px; margin: 0; padding: 16px; background: #151516; color: #eee; font: 14px/1.5 system-ui, sans-serif; color-scheme: dark; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+h1 { font-size: 17px; margin: 0; }
+p { margin: 6px 0 0; color: #aaa; font-size: 13px; }
+button, input, select { font: inherit; color: inherit; }
+button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #2b2b2d; cursor: pointer; }
+button:hover { background: #38383b; }
+button.main { background: #6528ff; color: #fff; }
+input:not([type=checkbox]), select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #3a3a3d; border-radius: 8px; background: #202022; }
+:focus-visible { outline: 2px solid #a98bff; outline-offset: 1px; }
+.switch { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: #6528ff; }
+.field { display: grid; gap: 4px; font-size: 13px; color: #aaa; }
+.field > * { font-size: 14px; color: #eee; }
+.try { display: grid; grid-template-columns: 56px 1fr; gap: 18px; align-items: center; margin-top: 18px; }
+#face { position: relative; width: 56px; height: 56px; }
+#faceArt { width: 56px; height: 56px; border-radius: 50%; display: block; }
+#faceSticker { position: absolute; right: -14px; top: -10px; width: 38px; height: 38px; }
+#faceSticker svg, .art svg { display: block; width: 100%; height: 100%; }
+#why { min-height: 20px; }
+ul { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid #2e2e30; }
+li { display: grid; grid-template-columns: 40px 1fr 106px 32px; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid #2e2e30; }
+.art { width: 40px; height: 40px; padding: 5px; }
+.del { padding: 0; background: none; color: #aaa; }
+.pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pick .art { width: 100%; height: 46px; }
+.pick [aria-pressed=true] { outline: 2px solid #a98bff; }
+footer { display: flex; gap: 8px; margin-top: 14px; }
