@@ -1,4 +1,5 @@
 let on = true;
+// 유저가 고친 감정 목록. { 캐릭터 이름: 감정들 }
 let saved = {};
 // 유저가 직접 고친 감정. { 답변 지문값: 감정 }. 대화 내용은 저장하지 않음
 let fixed = {};
@@ -38,7 +39,7 @@ function read(row) {
 function decide({ name, action, id }) {
   const rules = rulesFor(saved, name);
   if (fixed[id] === NONE) return null;
-  return rules.find(rule => keyOf(rule) === fixed[id]) ?? findReaction(action, rules)?.rule ?? null;
+  return rules.find(rule => rule.id === fixed[id]) ?? findReaction(action, rules)?.rule ?? null;
 }
 
 function stickerSpan(rule) {
@@ -50,7 +51,7 @@ function stickerSpan(rule) {
 
 // 스티커 버튼, 반응이 없으면 + 버튼
 function draw(row, rule, level) {
-  const state = on ? `${rule ? keyOf(rule) + rule.sticker : ''}/${level}` : 'off';
+  const state = on ? `${rule ? rule.id + rule.sticker : ''}/${level}` : 'off';
   const box = row.querySelector(':scope > .reaction');
   if (shown.get(row)?.state === state && !!box === on) {
     // 모양은 같아도 등장 효과가 바뀌었을 수 있음
@@ -71,7 +72,7 @@ function draw(row, rule, level) {
   if (rule) button.append(...Array.from({ length: level }, () => stickerSpan(rule)));
   else button.append(Object.assign(document.createElement('span'), { className: 'reaction-add', textContent: '+' }));
   row.append(button);
-  row.dataset.reaction = rule ? keyOf(rule) : '';
+  row.dataset.reaction = rule ? rule.id : '';
 }
 
 // from: 바로 앞에 보이던 감정. 있으면 튕겨 나간 뒤 새 감정이 등장
@@ -107,7 +108,7 @@ function scan(touched) {
       const before = last.get(name);
       let count = 1;
       if (rule) {
-        const key = keyOf(rule);
+        const key = rule.id;
         const memo = streaks.get(id);
         if (before?.key === key) count = before.item === item ? before.count : before.count + 1;
         else if (!before && memo?.key === key) count = memo.count;
@@ -119,7 +120,7 @@ function scan(touched) {
       draw(row, rule, Math.min(count, 3));
       const isNew = started && item === items.at(-1) && !seen.has(id);
       if (on && row === touched) play(row, old);
-      else if (on && isNew && rule) play(row, before && before.key !== keyOf(rule) ? before.rule : null);
+      else if (on && isNew && rule) play(row, before && before.key !== rule.id ? before.rule : null);
       seen.add(id);
     }
   }
@@ -159,7 +160,7 @@ function openMenu(row, button) {
     node.onclick = () => { closeMenu(); fix(row, key); };
     menu.append(node);
   };
-  for (const rule of rulesFor(saved, name)) option(nameOf(rule), rule.sticker, keyOf(rule), !!now && keyOf(rule) === keyOf(now));
+  for (const rule of rulesFor(saved, name)) option(nameOf(rule), rule.sticker, rule.id, rule.id === now?.id);
   option('없음', null, NONE, !now);
   if (fixed[id]) option('자동으로', null, null, false);
 
@@ -209,7 +210,7 @@ document.addEventListener('mouseover', event => {
 
 chrome.storage.onChanged.addListener(changes => {
   if (changes.on) on = changes.on.newValue ?? true;
-  if (changes.saved) saved = changes.saved.newValue ?? {};
+  if (changes.emotions) saved = changes.emotions.newValue ?? {};
   if (changes.fixed) fixed = changes.fixed.newValue ?? {};
   scan();
 });
@@ -218,8 +219,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message === 'names') reply([...names]);
 });
 
-chrome.storage.local.get({ on: true, saved: {}, fixed: {} }).then(data => {
-  ({ on, saved, fixed } = data);
+// 형식이 달라 쓰지 않는 예전 설정 삭제
+chrome.storage.local.remove('saved');
+
+chrome.storage.local.get({ on: true, emotions: {}, fixed: {} }).then(data => {
+  ({ on, emotions: saved, fixed } = data);
   let timer = 0;
   new MutationObserver(() => {
     timer ||= setTimeout(() => { timer = 0; scan(); }, 100);

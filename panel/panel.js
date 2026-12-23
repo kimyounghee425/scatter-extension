@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id);
+// 유저가 고친 감정 목록. { 캐릭터 이름: 감정들 }
 let saved = {};
 let who = COMMON;
 let picking = -1;
@@ -9,7 +10,7 @@ let chosen = false;
 
 const rules = () => rulesFor(saved, who);
 
-const save = () => chrome.storage.local.set({ saved });
+const save = () => chrome.storage.local.set({ emotions: saved });
 
 // 규칙 수정. 공통·기본 규칙을 쓰던 캐릭터는 이때 자기 사본을 가짐
 function edit(change, redraw = true) {
@@ -44,17 +45,28 @@ function ruleRow(rule, i) {
   });
   open.setAttribute('aria-expanded', picking === i);
 
-  const what = rule.emotion
-    ? el('span', { textContent: EMOTIONS[rule.emotion].name })
-    : el('textarea', {
-      rows: 1,
-      value: rule.words.join(', '),
-      placeholder: '반응할 단어, 쉼표로 구분',
-      ariaLabel: '반응할 단어, 쉼표로 구분',
-      oninput: () => edit(all => {
-        all[i].words = what.value.split(',').map(w => w.trim()).filter(Boolean);
-      }, false),
-    });
+  const name = el('input', {
+    value: rule.name,
+    placeholder: rule.words[0] ?? '이름',
+    ariaLabel: '감정 이름',
+    oninput: () => edit(all => { all[i].name = name.value.trim(); }, false),
+  });
+
+  // 평소에는 한 줄만 보이고, 누르면 펼쳐짐
+  const words = el('textarea', {
+    rows: 1,
+    value: rule.words.join(', '),
+    placeholder: '반응할 단어, 쉼표로 구분',
+    ariaLabel: `${nameOf(rule)}에 반응할 단어, 쉼표로 구분`,
+    onfocus: () => {
+      document.querySelector('textarea.open')?.classList.remove('open');
+      words.classList.add('open');
+    },
+    oninput: () => {
+      edit(all => { all[i].words = words.value.split(',').map(w => w.trim()).filter(Boolean); }, false);
+      name.placeholder = rules()[i].words[0] ?? '이름';
+    },
+  });
 
   const effect = el('select', {
     ariaLabel: '등장 효과',
@@ -65,21 +77,9 @@ function ruleRow(rule, i) {
   }, ...Object.entries(EFFECTS).map(([key, { label }]) => new Option(label, key)));
   effect.value = Object.hasOwn(EFFECTS, rule.effect) ? rule.effect : 'pop';
 
-  // 기본 감정은 끄고, 내가 만든 리액션은 지움
-  const last = rule.emotion
-    ? el('input', {
-      type: 'checkbox',
-      checked: !rule.off,
-      ariaLabel: `${nameOf(rule)}에 자동으로 반응하기`,
-      onchange: () => {
-        edit(all => { all[i].off = !last.checked; }, false);
-        row.classList.toggle('off', !last.checked);
-      },
-    })
-    : el('button', { className: 'del', textContent: '✕', ariaLabel: '삭제', onclick: () => remove(rule, i) });
-  if (rule.emotion) last.setAttribute('role', 'switch');
+  const del = el('button', { className: 'del', textContent: '✕', ariaLabel: `${nameOf(rule)} 삭제`, onclick: () => remove(rule, i) });
 
-  const row = el('li', { className: rule.off ? 'off' : '' }, open, what, effect, last);
+  const row = el('li', {}, open, name, effect, del, words);
   if (picking === i) row.append(picker(rule, i));
   return row;
 }
@@ -88,9 +88,9 @@ function remove(rule, i) {
   const before = saved[who];
   picking = -1;
   edit(all => all.splice(i, 1));
-  undo = { rule, before, at: rules().slice(0, i).filter(r => !r.emotion).length };
+  undo = { rule, before, at: i };
   draw();
-  $('mine').querySelector('.undo button').focus();
+  $('rules').querySelector('.undo button').focus();
 }
 
 function undoRow() {
@@ -102,7 +102,7 @@ function undoRow() {
     save();
     draw();
     tryOut(false);
-    $('mine').children[at].querySelector('.del').focus();
+    $('rules').children[at].querySelector('.del').focus();
   } });
   return el('li', { className: 'undo' }, el('span', { textContent: `${nameOf(rule)} 지웠어요` }), back);
 }
@@ -152,11 +152,8 @@ function drawStatus() {
 
 function draw() {
   drawStatus();
-  const rows = rules().map((rule, i) => ({ mine: !rule.emotion, row: ruleRow(rule, i) }));
-  $('mine').replaceChildren(...rows.filter(r => r.mine).map(r => r.row));
-  $('rules').replaceChildren(...rows.filter(r => !r.mine).map(r => r.row));
-  if (undo) $('mine').insertBefore(undoRow(), $('mine').children[undo.at] ?? null);
-  $('empty').hidden = !!undo || rows.some(r => r.mine);
+  $('rules').replaceChildren(...rules().map(ruleRow));
+  if (undo) $('rules').insertBefore(undoRow(), $('rules').children[undo.at] ?? null);
 }
 
 function show(rule, play) {
@@ -175,8 +172,8 @@ function tryOut(play) {
   const hit = findReaction(text, rules());
   show(hit?.rule, play);
   $('why').textContent = hit
-    ? `${hit.rule.emotion ? EMOTIONS[hit.rule.emotion].name : '내가 만든 리액션'} (찾은 단어: ${hit.words.join(', ')})`
-    : text ? '확실한 감정을 못 찾아서 가만히 있어요.' : '';
+    ? `${nameOf(hit.rule)} (찾은 단어: ${hit.words.join(', ')})`
+    : text ? '맞는 단어가 없어서 가만히 있어요.' : '';
 }
 
 function drawSwitch(on) {
@@ -187,12 +184,12 @@ function drawSwitch(on) {
 $('who').onchange = () => { chosen = true; undo = null; who = $('who').value; picking = -1; draw(); tryOut(false); };
 $('test').oninput = () => tryOut(true);
 $('add').onclick = () => {
-  picking = rules().length;
-  edit(all => all.push({ words: [], id: crypto.randomUUID(), sticker: '😝', effect: 'pop' }));
-  $('mine').lastElementChild.querySelector('textarea').focus();
+  picking = 0;
+  edit(all => all.unshift({ id: crypto.randomUUID(), mine: true, name: '', words: [], sticker: '😝', effect: 'pop' }));
+  $('rules').firstElementChild.querySelector('textarea').focus();
 };
 $('reset').onclick = () => {
-  if (!confirm('고친 내용이 사라져요. 되돌릴까요?')) return;
+  if (!confirm('고친 내용과 추가한 감정이 사라져요. 되돌릴까요?')) return;
   delete saved[who];
   undo = null;
   save();
@@ -243,16 +240,16 @@ chrome.runtime.onMessage.addListener(message => {
 // 다른 창의 패널에서 고친 내용 반영. 입력 중인 패널은 제외
 chrome.storage.onChanged.addListener(changes => {
   if (changes.on) drawSwitch(changes.on.newValue ?? true);
-  if (!changes.saved || document.hasFocus()) return;
-  saved = changes.saved.newValue ?? {};
+  if (!changes.emotions || document.hasFocus()) return;
+  saved = changes.emotions.newValue ?? {};
   undo = null;
   draw();
   tryOut(false);
 });
 
 (async () => {
-  const data = await chrome.storage.local.get({ on: true, saved: {} });
-  saved = data.saved;
+  const data = await chrome.storage.local.get({ on: true, emotions: {} });
+  saved = data.emotions;
   drawSwitch(data.on);
   draw();
   tryOut(false);
