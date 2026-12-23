@@ -3,9 +3,12 @@
   "name": "최애 리액션 메이커",
   "version": "1.0.0",
   "description": "제타 캐릭터의 지문을 읽어 프로필 사진에 만화 스티커를 띄웁니다. 비공식 확장 프로그램입니다.",
-  "permissions": ["storage"],
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "sidePanel"],
   "icons": { "128": "icon.png" },
-  "action": { "default_popup": "popup/popup.html", "default_title": "최애 리액션 메이커" },
+  "action": { "default_title": "최애 리액션 메이커" },
+  "side_panel": { "default_path": "panel/panel.html" },
+  "background": { "service_worker": "src/background.js" },
   "content_scripts": [
     {
       "matches": ["https://frame.pingpong.ai/v2/index.html*"],

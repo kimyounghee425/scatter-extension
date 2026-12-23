@@ -4,7 +4,7 @@ let started = false;
 
 // 이미 본 지문. 스크롤로 다시 그려진 말풍선의 재생 방지용이며 저장하지 않음
 const seen = new Set();
-// 이 방에서 본 캐릭터 이름. 팝업의 캐릭터 목록에 사용
+// 이 방에서 본 캐릭터 이름. 사이드 패널의 캐릭터 목록에 사용
 const names = new Set();
 
 function setSticker(row, name) {
@@ -29,7 +29,11 @@ function scan() {
     if (item.querySelector(ZETA.streaming)) continue;
     for (const row of ZETA.characterRows(item)) {
       const avatar = row.querySelector(ZETA.avatar);
-      if (avatar.alt) names.add(avatar.alt);
+      if (avatar.alt && !names.has(avatar.alt)) {
+        names.add(avatar.alt);
+        // 패널이 닫혀 있으면 받는 쪽이 없어 실패하는 것이 정상
+        chrome.runtime.sendMessage('names-changed').catch(() => {});
+      }
       const text = [...row.querySelectorAll(ZETA.action)].map(em => em.textContent).join('\n');
       const rule = on ? findReaction(text, rulesFor(saved, avatar.alt))?.rule : null;
       setSticker(row, rule?.sticker || '');

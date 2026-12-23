@@ -1,5 +1,5 @@
 * { box-sizing: border-box; min-width: 0; }
-body { width: 380px; margin: 0; padding: 16px; background: #151516; color: #eee; font: 14px/1.5 system-ui, sans-serif; color-scheme: dark; }
+body { min-width: 320px; margin: 0; padding: 16px; background: #151516; color: #eee; font: 14px/1.5 system-ui, sans-serif; color-scheme: dark; }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 h1 { font-size: 17px; margin: 0; }
 p { margin: 6px 0 0; color: #aaa; font-size: 13px; }

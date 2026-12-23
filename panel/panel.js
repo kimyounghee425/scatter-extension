@@ -2,6 +2,8 @@ const $ = id => document.getElementById(id);
 let saved = {};
 let who = COMMON;
 let picking = -1;
+// 유저가 캐릭터를 직접 골랐거나 고치는 중인지 여부
+let chosen = false;
 
 const rules = () => rulesFor(saved, who);
 
@@ -9,6 +11,7 @@ const rules = () => rulesFor(saved, who);
 function edit(change, redraw = true) {
   const copy = structuredClone(rules());
   change(copy);
+  chosen = true;
   saved[who] = copy;
   chrome.storage.local.set({ saved });
   if (redraw) draw();
@@ -107,7 +110,12 @@ function tryOut(play) {
     : text ? '맞는 단어가 없어서 가만히 있어요.' : '';
 }
 
-$('who').onchange = () => { who = $('who').value; picking = -1; draw(); tryOut(false); };
+function drawSwitch(on) {
+  $('on').checked = on;
+  $('onText').textContent = on ? '켜짐' : '꺼짐';
+}
+
+$('who').onchange = () => { chosen = true; who = $('who').value; picking = -1; draw(); tryOut(false); };
 $('test').oninput = () => tryOut(true);
 $('add').onclick = () => {
   picking = -1;
@@ -124,7 +132,7 @@ $('reset').onclick = () => {
 };
 $('on').onchange = () => {
   chrome.storage.local.set({ on: $('on').checked });
-  $('onText').textContent = $('on').checked ? '켜짐' : '꺼짐';
+  drawSwitch($('on').checked);
 };
 
 // 지금 열린 제타 방의 캐릭터 이름. 제타가 아닌 탭이면 빈 목록
@@ -137,15 +145,44 @@ async function namesInRoom() {
   }
 }
 
-(async () => {
-  const [data, inRoom] = await Promise.all([chrome.storage.local.get({ on: true, saved: {} }), namesInRoom()]);
-  saved = data.saved;
-  $('on').checked = data.on;
-  $('onText').textContent = data.on ? '켜짐' : '꺼짐';
-  const names = new Set([...inRoom, ...Object.keys(saved)]);
+// 캐릭터 목록 갱신. 직접 고른 캐릭터가 없을 때만 방의 첫 캐릭터로 이동
+async function refreshNames() {
+  const inRoom = await namesInRoom();
+  const names = new Set([...inRoom, ...Object.keys(saved), who]);
   names.delete(COMMON);
-  $('who').append(new Option('모든 캐릭터 (공통)', COMMON), ...[...names].map(name => new Option(name, name)));
-  who = $('who').value = inRoom[0] ?? COMMON;
+  const next = chosen || inRoom.includes(who) ? who : inRoom[0] ?? COMMON;
+  $('who').replaceChildren(new Option('모든 캐릭터 (공통)', COMMON), ...[...names].map(name => new Option(name, name)));
+  $('who').value = next;
+  if (next === who) return;
+  who = next;
+  picking = -1;
   draw();
   tryOut(false);
+}
+
+const changeRoom = () => { chosen = false; refreshNames(); };
+chrome.tabs.onActivated.addListener(changeRoom);
+chrome.tabs.onUpdated.addListener((id, change, tab) => {
+  if (tab.active && change.status === 'complete') changeRoom();
+});
+chrome.runtime.onMessage.addListener(message => {
+  if (message === 'names-changed') refreshNames();
+});
+
+// 다른 창의 패널에서 고친 내용 반영. 입력 중인 패널은 제외
+chrome.storage.onChanged.addListener(changes => {
+  if (changes.on) drawSwitch(changes.on.newValue ?? true);
+  if (!changes.saved || document.hasFocus()) return;
+  saved = changes.saved.newValue ?? {};
+  draw();
+  tryOut(false);
+});
+
+(async () => {
+  const data = await chrome.storage.local.get({ on: true, saved: {} });
+  saved = data.saved;
+  drawSwitch(data.on);
+  draw();
+  tryOut(false);
+  refreshNames();
 })();
