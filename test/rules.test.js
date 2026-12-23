@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { DEFAULT_RULES, COMMON, findReaction, rulesFor } = require('../src/rules.js');
+const { EMOTIONS, DEFAULT_RULES, COMMON, findReaction, rulesFor } = require('../src/rules.js');
 const { oneEmoji } = require('../src/stickers.js');
 
 const sticker = text => findReaction(text, DEFAULT_RULES)?.rule.sticker;
@@ -51,4 +51,22 @@ test('유저가 추가한 단어가 항상 우선', () => {
 test('이모지는 1개만', () => {
   for (const one of ['😝', '👨‍👩‍👧', '👍🏽', '🇰🇷', '❤️', '1️⃣']) assert.equal(oneEmoji(` ${one} `), one);
   for (const no of ['', '가', '1', '😝😝', '😝a']) assert.equal(oneEmoji(no), null);
+});
+
+test('감정이 사라지거나 없다는 문장에는 반응하지 않음', () => {
+  const nameFor = text => {
+    const found = findReaction(text, DEFAULT_RULES);
+    return found && EMOTIONS[found.rule.emotion].name;
+  };
+  for (const text of [
+    '웃음기가 사라졌다.', '미소가 사라졌다.', '입가의 미소가 싹 사라졌다.', '미소가 순식간에 사라졌다.',
+    '얼굴에서 웃음기가 가셨다.', '놀란 기색은 없었다.', '놀란 기색이 전혀 없었다.', '화가 난 게 아니었다.',
+    '당황한 기색도 없었다.', '분노가 사라졌다.', '웃음을 거뒀다.', '미소를 지웠다.',
+  ]) assert.equal(nameFor(text), null, text);
+  for (const [text, name] of [
+    ['웃음을 참을 수 없었다.', '즐거움'], ['미소를 지으며 사라졌다.', '즐거움'], ['미소를 지었다.', '즐거움'],
+    ['웃음이 터졌다. 없었던 일처럼 굴었다.', '즐거움'], ['놀라서 말이 없었다.', '놀람'],
+    ['당황해서 할 말이 없었다.', '당황'], ['분노를 감출 수 없었다.', '화남'], ['한숨을 쉬고 사라졌다.', '한숨'],
+    ['얼굴이 붉어졌다. 이내 사라졌다.', '부끄러움'],
+  ]) assert.equal(nameFor(text), name, text);
 });
