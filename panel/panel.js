@@ -38,15 +38,17 @@ function ruleRow(rule, i) {
   });
   open.setAttribute('aria-expanded', picking === i);
 
-  const words = el('textarea', {
-    rows: 1,
-    value: rule.words.join(', '),
-    placeholder: '단어, 단어',
-    ariaLabel: '반응할 단어, 쉼표로 구분',
-    oninput: () => edit(all => {
-      all[i].words = words.value.split(',').map(w => w.trim()).filter(Boolean);
-    }, false),
-  });
+  const what = rule.emotion
+    ? el('span', { textContent: EMOTIONS[rule.emotion][0] })
+    : el('textarea', {
+      rows: 1,
+      value: rule.words.join(', '),
+      placeholder: '반응할 단어, 쉼표로 구분',
+      ariaLabel: '반응할 단어, 쉼표로 구분',
+      oninput: () => edit(all => {
+        all[i].words = what.value.split(',').map(w => w.trim()).filter(Boolean);
+      }, false),
+    });
 
   const move = el('select', {
     ariaLabel: '움직임',
@@ -62,7 +64,7 @@ function ruleRow(rule, i) {
     edit(all => all.splice(i, 1));
   } });
 
-  const row = el('li', {}, open, words, move, del);
+  const row = el('li', {}, open, what, move, del);
   if (picking === i) {
     row.append(el('div', { className: 'pick' }, ...Object.keys(STICKERS).map(name => {
       const button = stickerButton(name, STICKERS[name][0], () => {
@@ -107,8 +109,8 @@ function tryOut(play) {
   const hit = findReaction(text, rules());
   show(hit?.rule, play);
   $('why').textContent = hit
-    ? `찾은 단어: ${hit.words.map(w => `‘${w}’`).join(', ')} → ${STICKERS[hit.rule.sticker][0]} 스티커`
-    : text ? '맞는 단어가 없어서 가만히 있어요.' : '';
+    ? `${hit.rule.emotion ? EMOTIONS[hit.rule.emotion][0] : '내가 추가한 리액션'} (찾은 단어: ${hit.words.join(', ')})`
+    : text ? '드러난 감정을 못 찾아서 가만히 있어요.' : '';
 }
 
 function drawSwitch(on) {
