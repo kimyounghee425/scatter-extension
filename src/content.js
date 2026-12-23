@@ -213,6 +213,7 @@ chrome.storage.local.get({ on: true, saved: {}, fixed: {} }).then(data => {
   let timer = 0;
   new MutationObserver(() => {
     timer ||= setTimeout(() => { timer = 0; scan(); }, 100);
-  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    // class는 ‹ ›로 다른 답변을 넘겨 볼 때 바뀜
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributeFilter: ['class'] });
   scan();
 });

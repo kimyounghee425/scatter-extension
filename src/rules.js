@@ -136,9 +136,9 @@ const DEFAULT_RULES = [
 const keyOf = rule => rule.emotion ?? rule.id ?? rule.words.join();
 const nameOf = rule => (rule.emotion ? EMOTIONS[rule.emotion].name : rule.words[0] ?? '내 리액션');
 
-const NEGATED = /척|지 않|지는 않|지 못|건 아니|게 아니|것은 아니/;
+const NEGATED = /척|지 않|지는 않|지 못|건 아니|게 아니|것[은이] 아니/;
 // "미소가 싹 사라졌다", "놀란 기색은 없었다"처럼 감정 단어에 바로 이어질 때만 해당. "놀라서 말이 없었다"는 제외
-const GONE = /^[가-힣]{0,2} ?(기색|기운|표정|빛)?[은는이가도을를]? ?((전혀|싹|순식간에|서서히|완전히) )?(사라[졌지진]|없[었는이]|가[셨신시]|지[웠운]|지워[졌지진]|거[뒀두둔])/;
+const GONE = /^[가-힣]{0,2} ?(기색|기운|표정|빛)?[은는이가도을를]? ?((하나|전혀|싹|순식간에|서서히|완전히) )?(사라[졌지진]|없[었는이]|가[셨신시]|지[웠운]|지워[졌지진]|거[뒀두둔]|걷[혔히힌])/;
 
 // 문장 안에서 단어의 위치. 띄어 쓴 단어는 마지막 조각 기준
 function locate(sentence, word) {

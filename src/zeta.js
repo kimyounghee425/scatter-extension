@@ -7,10 +7,16 @@ const ZETA = {
   bubble: '.chat',
   action: '.chat em',
 
-  // 메시지 하나에 캐릭터 말풍선이 여러 개일 수 있음
+  // 리롤 전 답변은 지워지지 않고 옆 슬라이드에 숨어 있음
+  isHidden(row) {
+    const slide = row.closest('.swiper-slide');
+    return !!slide && !slide.matches('.swiper-slide-active') && !!slide.parentElement.querySelector(':scope > .swiper-slide-active');
+  },
+
+  // 지금 보이는 캐릭터 줄. 메시지 하나에 캐릭터 말풍선이 여러 개일 수 있음
   characterRows(item) {
     return [...item.querySelectorAll('img.rounded-full')]
       .map(img => (img.parentElement.matches('button') ? img.parentElement : img).parentElement)
-      .filter(row => row.querySelector(ZETA.avatar) && row.querySelector(ZETA.bubble));
+      .filter(row => row.querySelector(ZETA.avatar) && row.querySelector(ZETA.bubble) && !ZETA.isHidden(row));
   },
 };
