@@ -118,20 +118,23 @@ const EMOTIONS = {
   },
 };
 
-// 기본 리액션. sticker: stickers.js의 이름, move: moves.js의 움직임
-// 유저가 추가한 리액션은 emotion 대신 직접 쓴 words를 가짐
+// 기본 리액션. sticker: stickers.js의 이름, effect: effects.js의 등장 효과
+// 유저가 만든 리액션은 emotion 대신 id와 직접 쓴 words를 가짐
 const DEFAULT_RULES = [
-  { emotion: 'ask', sticker: 'ask', move: 'tilt' },
-  { emotion: 'star', sticker: 'star', move: 'twinkle' },
-  { emotion: 'vein', sticker: 'vein', move: 'shake' },
-  { emotion: 'blush', sticker: 'blush', move: 'beat' },
-  { emotion: 'bang', sticker: 'bang', move: 'hop' },
-  { emotion: 'puff', sticker: 'puff', move: 'drift' },
-  { emotion: 'pout', sticker: 'pout', move: 'shake' },
-  { emotion: 'sweat', sticker: 'sweat', move: 'drip' },
-  { emotion: 'heart', sticker: 'heart', move: 'beat' },
-  { emotion: 'gloom', sticker: 'gloom', move: 'droop' },
+  { emotion: 'ask', sticker: 'ask', effect: 'pop' },
+  { emotion: 'star', sticker: 'star', effect: 'twinkle' },
+  { emotion: 'vein', sticker: 'vein', effect: 'slam' },
+  { emotion: 'blush', sticker: 'blush', effect: 'slide' },
+  { emotion: 'bang', sticker: 'bang', effect: 'boing' },
+  { emotion: 'puff', sticker: 'puff', effect: 'slide' },
+  { emotion: 'pout', sticker: 'pout', effect: 'boing' },
+  { emotion: 'sweat', sticker: 'sweat', effect: 'pop' },
+  { emotion: 'heart', sticker: 'heart', effect: 'beat' },
+  { emotion: 'gloom', sticker: 'gloom', effect: 'slide' },
 ];
+
+const keyOf = rule => rule.emotion ?? rule.id ?? rule.words.join();
+const nameOf = rule => (rule.emotion ? EMOTIONS[rule.emotion].name : rule.words[0] ?? '내 리액션');
 
 const NEGATED = /척|지 않|지는 않|지 못|건 아니|것은 아니/;
 
@@ -191,4 +194,4 @@ function rulesFor(saved, name) {
   return Object.hasOwn(saved, COMMON) ? saved[COMMON] : DEFAULT_RULES;
 }
 
-if (typeof module !== 'undefined') module.exports = { EMOTIONS, DEFAULT_RULES, COMMON, findReaction, rulesFor };
+if (typeof module !== 'undefined') module.exports = { EMOTIONS, DEFAULT_RULES, COMMON, keyOf, nameOf, findReaction, rulesFor };

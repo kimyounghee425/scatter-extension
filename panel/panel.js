@@ -7,9 +7,7 @@ let chosen = false;
 
 const rules = () => rulesFor(saved, who);
 
-const save = () => chrome.storage.local.set({ saved }).catch(() => {
-  $('why').textContent = '저장 공간이 부족해서 저장하지 못했어요. 올린 그림을 줄여 주세요.';
-});
+const save = () => chrome.storage.local.set({ saved });
 
 // 규칙 수정. 공통·기본 규칙을 쓰던 캐릭터는 이때 자기 사본을 가짐
 function edit(change, redraw = true) {
@@ -54,21 +52,21 @@ function ruleRow(rule, i) {
       }, false),
     });
 
-  const move = el('select', {
-    ariaLabel: '움직임',
+  const effect = el('select', {
+    ariaLabel: '등장 효과',
     onchange: () => {
-      edit(all => { all[i].move = move.value; }, false);
+      edit(all => { all[i].effect = effect.value; }, false);
       preview(rules()[i]);
     },
-  }, ...Object.entries(MOVES).map(([key, { label }]) => new Option(label, key)));
-  move.value = rule.move;
+  }, ...Object.entries(EFFECTS).map(([key, { label }]) => new Option(label, key)));
+  effect.value = Object.hasOwn(EFFECTS, rule.effect) ? rule.effect : 'pop';
 
   const del = el('button', { className: 'del', textContent: '✕', ariaLabel: '삭제', onclick: () => {
     picking = -1;
     edit(all => all.splice(i, 1));
   } });
 
-  const row = el('li', {}, open, what, move, del);
+  const row = el('li', {}, open, what, effect, del);
   if (picking === i) row.append(picker(rule, i));
   return row;
 }
@@ -81,45 +79,23 @@ function picker(rule, i) {
   };
 
   const emoji = el('input', {
-    placeholder: '😝 내 이모지',
-    ariaLabel: '스티커로 쓸 이모지',
+    placeholder: '😝 이모지를 넣어 보세요',
+    ariaLabel: '스티커로 쓸 이모지 1개',
     title: 'Mac: control + command + space / Windows: Windows + .',
     oninput: () => {
-      const last = [...new Intl.Segmenter('ko').segment(emoji.value.trim())].at(-1)?.segment ?? '';
-      if (/\p{Emoji_Presentation}|\p{Extended_Pictographic}/u.test(last)) choose(last);
-      else if (last) $('why').textContent = '이모지를 하나 넣어 주세요.';
+      const one = oneEmoji(emoji.value);
+      if (one) choose(one);
+      else if (emoji.value.trim()) $('why').textContent = '이모지를 1개만 넣어 주세요.';
     },
   });
 
-  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true });
-  file.onchange = async () => {
-    try {
-      choose(await shrink(file.files[0]));
-    } catch {
-      $('why').textContent = '이 그림은 읽을 수 없어요. PNG나 JPG로 다시 올려 주세요.';
-    }
-  };
-  const upload = el('button', { textContent: '내 그림 올리기', onclick: () => file.click() });
-
-  const box = el('div', { className: 'pick' }, el('div', { className: 'own' }, emoji, upload, file));
+  const box = el('div', { className: 'pick' }, emoji);
   for (const name of Object.keys(STICKERS)) {
     const button = stickerButton(name, STICKERS[name][0], () => choose(name));
     button.setAttribute('aria-pressed', name === rule.sticker);
     box.append(button);
   }
   return box;
-}
-
-// 올린 그림을 128px 이하로 줄임. 브라우저 안에만 저장
-async function shrink(file) {
-  const picture = await createImageBitmap(file);
-  const ratio = Math.min(1, 128 / Math.max(picture.width, picture.height));
-  const canvas = el('canvas', {
-    width: Math.max(1, Math.round(picture.width * ratio)),
-    height: Math.max(1, Math.round(picture.height * ratio)),
-  });
-  canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/webp', 0.9);
 }
 
 function drawStatus() {
@@ -141,13 +117,13 @@ function draw() {
 
 function show(rule, play) {
   $('faceSticker').replaceChildren(...(rule ? [stickerNode(rule.sticker)] : []));
-  if (rule && play) playReaction($('faceArt'), $('faceSticker'), rule.move);
+  if (rule && play) playReaction($('faceArt'), [$('faceSticker')], rule);
 }
 
-// 스티커나 움직임을 바꾼 직후, 바꾼 규칙을 바로 재생
+// 스티커나 등장 효과를 바꾼 직후, 바꾼 규칙을 바로 재생
 function preview(rule) {
   show(rule, true);
-  $('why').textContent = `바꾼 리액션 미리보기: ${stickerLabel(rule.sticker)} 스티커, ${MOVES[rule.move].label}`;
+  $('why').textContent = `바꾼 리액션 미리보기: ${stickerLabel(rule.sticker)} 스티커, ${effectOf(rule).label}`;
 }
 
 function tryOut(play) {
@@ -168,7 +144,7 @@ $('who').onchange = () => { chosen = true; who = $('who').value; picking = -1; d
 $('test').oninput = () => tryOut(true);
 $('add').onclick = () => {
   picking = rules().length;
-  edit(all => all.push({ words: [], sticker: '😝', move: 'hop' }));
+  edit(all => all.push({ words: [], id: crypto.randomUUID(), sticker: '😝', effect: 'pop' }));
   $('mine').lastElementChild.querySelector('textarea').focus();
 };
 $('reset').onclick = () => {

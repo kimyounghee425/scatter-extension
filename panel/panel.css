@@ -17,7 +17,7 @@ input:not([type=checkbox]), select { width: 100%; height: 36px; padding: 0 10px;
 #face { position: relative; width: 56px; height: 56px; }
 #faceArt { width: 56px; height: 56px; border-radius: 50%; display: block; }
 #faceSticker { position: absolute; right: -14px; top: -10px; width: 38px; height: 38px; }
-#faceSticker > *, .art > * { display: block; width: 100%; height: 100%; object-fit: contain; }
+#faceSticker > *, .art > * { display: block; width: 100%; height: 100%; }
 #why { min-height: 20px; }
 textarea { width: 100%; min-height: 36px; max-height: 100px; padding: 7px 10px; border: 1px solid #3a3a3d; border-radius: 8px; background: #202022; font: inherit; color: inherit; resize: none; field-sizing: content; }
 h2 { display: flex; justify-content: space-between; align-items: center; min-height: 36px; margin: 18px 0 0; font-size: 14px; }
@@ -26,8 +26,7 @@ li { display: grid; grid-template-columns: 40px 1fr 106px 32px; gap: 6px; align-
 .art { width: 40px; height: 40px; padding: 5px; }
 .del { padding: 0; background: none; color: #aaa; }
 .pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.own { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.own input { text-align: center; }
+.pick input { grid-column: 1 / -1; text-align: center; }
 .pick .art { width: 100%; height: 46px; }
 .pick [aria-pressed=true] { outline: 2px solid #a98bff; }
 footer { display: flex; gap: 8px; margin-top: 14px; }

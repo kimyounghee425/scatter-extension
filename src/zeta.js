@@ -4,12 +4,13 @@ const ZETA = {
   item: '[role="log"] [data-index]',
   streaming: '[data-streaming-reply]',
   avatar: ':scope > img.rounded-full:first-child, :scope > button:first-child > img.rounded-full',
+  bubble: '.chat',
   action: '.chat em',
 
   // 메시지 하나에 캐릭터 말풍선이 여러 개일 수 있음
   characterRows(item) {
     return [...item.querySelectorAll('img.rounded-full')]
       .map(img => (img.parentElement.matches('button') ? img.parentElement : img).parentElement)
-      .filter(row => row.querySelector(ZETA.avatar) && row.querySelector('.chat'));
+      .filter(row => row.querySelector(ZETA.avatar) && row.querySelector(ZETA.bubble));
   },
 };

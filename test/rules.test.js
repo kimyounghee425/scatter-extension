@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { DEFAULT_RULES, COMMON, findReaction, rulesFor } = require('../src/rules.js');
+const { oneEmoji } = require('../src/stickers.js');
 
 const sticker = text => findReaction(text, DEFAULT_RULES)?.rule.sticker;
 
@@ -17,7 +18,7 @@ test('같은 단어가 뒤에서 다시 나오면 적용', () => {
 });
 test('맞는 단어가 없으면 반응 없음', () => assert.equal(sticker('창밖을 바라봤다.'), undefined));
 test('빈 단어는 무시', () => {
-  assert.equal(findReaction('아무 글', [{ words: [''], sticker: 'ask', move: 'tilt' }]), null);
+  assert.equal(findReaction('아무 글', [{ words: [''], sticker: 'ask' }]), null);
 });
 test('캐릭터 전용 → 공통 → 기본 순서로 규칙 선택', () => {
   const mine = [], common = [];
@@ -33,7 +34,7 @@ test('같은 단어의 반복은 한 번으로 계산', () => {
   assert.equal(sticker('웃었다. 또 웃었다. 분노로 주먹을 쥐었다.'), 'vein');
 });
 test('띄어 쓴 단어는 한 문장에 순서대로 있을 때만 적용', () => {
-  const rules = [{ words: ['고개 기울'], sticker: 'ask', move: 'tilt' }];
+  const rules = [{ words: ['고개 기울'], sticker: 'ask' }];
   assert.ok(findReaction('고개를 아주 살짝 기울였다.', rules));
   assert.equal(findReaction('고개를 들었다. 우산을 기울였다.', rules), null);
   assert.equal(findReaction('기울어진 간판 아래에서 고개를 들었다.', rules), null);
@@ -44,6 +45,10 @@ test('애매한 표현은 둘 이상 모여야 반응', () => {
 });
 test('확실한 표현은 하나만 나와도 반응', () => assert.equal(sticker('짜증이 치밀었다.'), 'vein'));
 test('유저가 추가한 단어가 항상 우선', () => {
-  const mine = { words: ['초콜릿'], sticker: '😝', move: 'hop' };
+  const mine = { words: ['초콜릿'], sticker: '😝' };
   assert.equal(findReaction('한숨을 쉬며 짜증을 냈다. 초콜릿을 집었다.', [...DEFAULT_RULES, mine]).rule, mine);
+});
+test('이모지는 1개만', () => {
+  for (const one of ['😝', '👨‍👩‍👧', '👍🏽', '🇰🇷', '❤️', '1️⃣']) assert.equal(oneEmoji(` ${one} `), one);
+  for (const no of ['', '가', '1', '😝😝', '😝a']) assert.equal(oneEmoji(no), null);
 });

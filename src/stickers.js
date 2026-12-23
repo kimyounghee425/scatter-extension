@@ -12,12 +12,10 @@ const STICKERS={
  heart:['설렘',`<path d="M32 57C10 41 5 31 5 21 5 7 24 4 32 18 40 4 59 7 59 21c0 10-5 20-27 36z" fill="#ff3d6e" ${O}/><path d="M15 21q1-6 7-7" fill="none" ${O}/>`],
  gloom:['우울',`<rect x="5" y="5" width="54" height="52" rx="8" fill="#514a7a" ${O}/><path d="M15 9v27M24 9v38M33 9v24M42 9v36M51 9v22" stroke="#b9b1ee" stroke-width="4" stroke-linecap="round"/>`]};
 
-// 스티커 값은 셋 중 하나: 위의 이름, 이모지, 올린 그림(data:image/...)
-const isPicture = value => value.startsWith('data:image/');
-const stickerLabel = value => STICKERS[value]?.[0] ?? (isPicture(value) ? '내 그림' : value);
+// 스티커 값은 위의 이름이거나 이모지 1개
+const stickerLabel = value => (Object.hasOwn(STICKERS, value) ? STICKERS[value][0] : value);
 
 function stickerNode(value) {
-  if (isPicture(value)) return Object.assign(document.createElement('img'), { src: value, alt: '내 그림' });
   const box = document.createElement('div');
   box.innerHTML = '<svg viewBox="0 0 64 64" role="img"></svg>';
   const svg = box.firstChild;
@@ -30,3 +28,12 @@ function stickerNode(value) {
   }
   return svg;
 }
+
+// 이모지 1개면 그대로, 아니면 null. 👨‍👩‍👧처럼 합쳐진 이모지도 1개로 셈
+function oneEmoji(text) {
+  const parts = [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(text.trim())];
+  const isEmoji = /\p{Emoji_Presentation}|\p{Extended_Pictographic}|\u20e3/u.test(parts[0]?.segment ?? '');
+  return parts.length === 1 && isEmoji ? parts[0].segment : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { oneEmoji };

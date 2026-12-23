@@ -13,7 +13,7 @@
     {
       "matches": ["https://frame.pingpong.ai/v2/index.html*"],
       "all_frames": true,
-      "js": ["src/zeta.js", "src/rules.js", "src/stickers.js", "src/moves.js", "src/content.js"],
+      "js": ["src/zeta.js", "src/rules.js", "src/stickers.js", "src/effects.js", "src/content.js"],
       "css": ["src/content.css"]
     }
   ]
