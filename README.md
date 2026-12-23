@@ -13,11 +13,11 @@
 PC용 크롬 116 이상이 필요합니다. 빌드나 `npm install`은 하지 않아도 됩니다.
 
 1. 코드를 받습니다. 둘 중 편한 방법을 고릅니다.
-   - [GitHub 저장소](https://github.com/kimyounghee425/zeta-reaction-maker)에서 **Code > Download ZIP**을 누르고 압축을 풉니다.
+   - [GitHub 저장소](https://github.com/kimyounghee425/scatter-extension)에서 **Code > Download ZIP**을 누르고 압축을 풉니다.
    - 또는 터미널에서 받습니다.
 
      ```bash
-     git clone https://github.com/kimyounghee425/zeta-reaction-maker.git
+     git clone https://github.com/kimyounghee425/scatter-extension.git
      ```
 
 2. 크롬 주소창에 `chrome://extensions`를 입력해 엽니다.
