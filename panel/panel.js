@@ -2,6 +2,8 @@ const $ = id => document.getElementById(id);
 let saved = {};
 let who = COMMON;
 let picking = -1;
+// 방금 지운 리액션. 다른 것을 고치거나 캐릭터를 바꾸면 비움
+let undo = null;
 // 유저가 캐릭터를 직접 골랐거나 고치는 중인지 여부
 let chosen = false;
 
@@ -14,6 +16,8 @@ function edit(change, redraw = true) {
   const copy = structuredClone(rules());
   change(copy);
   chosen = true;
+  undo = null;
+  document.querySelector('.undo')?.remove();
   saved[who] = copy;
   save();
   if (redraw) draw();
@@ -61,14 +65,46 @@ function ruleRow(rule, i) {
   }, ...Object.entries(EFFECTS).map(([key, { label }]) => new Option(label, key)));
   effect.value = Object.hasOwn(EFFECTS, rule.effect) ? rule.effect : 'pop';
 
-  const del = el('button', { className: 'del', textContent: '✕', ariaLabel: '삭제', onclick: () => {
-    picking = -1;
-    edit(all => all.splice(i, 1));
-  } });
+  // 기본 감정은 끄고, 내가 만든 리액션은 지움
+  const last = rule.emotion
+    ? el('input', {
+      type: 'checkbox',
+      checked: !rule.off,
+      ariaLabel: `${nameOf(rule)}에 자동으로 반응하기`,
+      onchange: () => {
+        edit(all => { all[i].off = !last.checked; }, false);
+        row.classList.toggle('off', !last.checked);
+      },
+    })
+    : el('button', { className: 'del', textContent: '✕', ariaLabel: '삭제', onclick: () => remove(rule, i) });
+  if (rule.emotion) last.setAttribute('role', 'switch');
 
-  const row = el('li', {}, open, what, effect, del);
+  const row = el('li', { className: rule.off ? 'off' : '' }, open, what, effect, last);
   if (picking === i) row.append(picker(rule, i));
   return row;
+}
+
+function remove(rule, i) {
+  const before = saved[who];
+  picking = -1;
+  edit(all => all.splice(i, 1));
+  undo = { rule, before, at: rules().slice(0, i).filter(r => !r.emotion).length };
+  draw();
+  $('mine').querySelector('.undo button').focus();
+}
+
+function undoRow() {
+  const { rule, before, at } = undo;
+  const back = el('button', { textContent: '되돌리기', onclick: () => {
+    if (before) saved[who] = before;
+    else delete saved[who];
+    undo = null;
+    save();
+    draw();
+    tryOut(false);
+    $('mine').children[at].querySelector('.del').focus();
+  } });
+  return el('li', { className: 'undo' }, el('span', { textContent: `${nameOf(rule)} 지웠어요` }), back);
 }
 
 function picker(rule, i) {
@@ -100,9 +136,16 @@ function picker(rule, i) {
 
 function drawStatus() {
   const own = Object.hasOwn(saved, who);
-  $('hint').textContent = who === COMMON
-    ? '따로 정하지 않은 캐릭터는 모두 이 리액션을 써요.'
-    : own ? `${who}만의 리액션이에요.` : `지금은 공통 리액션을 써요. 고치면 ${who}만 따로 바뀌어요.`;
+  const apart = Object.keys(saved).filter(name => name !== COMMON);
+  if (who !== COMMON) {
+    $('hint').textContent = own
+      ? `${who}만의 리액션이에요. 공통을 바꿔도 그대로예요.`
+      : `지금은 공통 리액션을 써요. 고치면 그때부터 ${who}만 따로 가요.`;
+  } else {
+    $('hint').textContent = apart.length
+      ? `따로 정한 캐릭터(${apart.join(', ')})는 여기서 바꿔도 그대로예요.`
+      : '따로 정하지 않은 캐릭터는 모두 이 리액션을 써요.';
+  }
   $('reset').textContent = who === COMMON ? '처음 상태로' : '공통 리액션으로 되돌리기';
   $('reset').hidden = !own;
 }
@@ -112,7 +155,8 @@ function draw() {
   const rows = rules().map((rule, i) => ({ mine: !rule.emotion, row: ruleRow(rule, i) }));
   $('mine').replaceChildren(...rows.filter(r => r.mine).map(r => r.row));
   $('rules').replaceChildren(...rows.filter(r => !r.mine).map(r => r.row));
-  $('empty').hidden = rows.some(r => r.mine);
+  if (undo) $('mine').insertBefore(undoRow(), $('mine').children[undo.at] ?? null);
+  $('empty').hidden = !!undo || rows.some(r => r.mine);
 }
 
 function show(rule, play) {
@@ -140,7 +184,7 @@ function drawSwitch(on) {
   $('onText').textContent = on ? '켜짐' : '꺼짐';
 }
 
-$('who').onchange = () => { chosen = true; who = $('who').value; picking = -1; draw(); tryOut(false); };
+$('who').onchange = () => { chosen = true; undo = null; who = $('who').value; picking = -1; draw(); tryOut(false); };
 $('test').oninput = () => tryOut(true);
 $('add').onclick = () => {
   picking = rules().length;
@@ -150,6 +194,7 @@ $('add').onclick = () => {
 $('reset').onclick = () => {
   if (!confirm('고친 내용이 사라져요. 되돌릴까요?')) return;
   delete saved[who];
+  undo = null;
   save();
   picking = -1;
   draw();
@@ -180,6 +225,7 @@ async function refreshNames() {
   $('who').value = next;
   if (next === who) return;
   who = next;
+  undo = null;
   picking = -1;
   draw();
   tryOut(false);
@@ -199,6 +245,7 @@ chrome.storage.onChanged.addListener(changes => {
   if (changes.on) drawSwitch(changes.on.newValue ?? true);
   if (!changes.saved || document.hasFocus()) return;
   saved = changes.saved.newValue ?? {};
+  undo = null;
   draw();
   tryOut(false);
 });

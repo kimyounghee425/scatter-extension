@@ -52,7 +52,11 @@ function stickerSpan(rule) {
 function draw(row, rule, level) {
   const state = on ? `${rule ? keyOf(rule) + rule.sticker : ''}/${level}` : 'off';
   const box = row.querySelector(':scope > .reaction');
-  if (shown.get(row)?.state === state && !!box === on) return;
+  if (shown.get(row)?.state === state && !!box === on) {
+    // 모양은 같아도 등장 효과가 바뀌었을 수 있음
+    shown.get(row).rule = rule;
+    return;
+  }
   shown.set(row, { state, rule, level });
   box?.remove();
   if (!on) {
@@ -155,7 +159,7 @@ function openMenu(row, button) {
     node.onclick = () => { closeMenu(); fix(row, key); };
     menu.append(node);
   };
-  for (const rule of rulesFor(saved, name)) option(nameOf(rule), rule.sticker, keyOf(rule), rule === now);
+  for (const rule of rulesFor(saved, name)) option(nameOf(rule), rule.sticker, keyOf(rule), !!now && keyOf(rule) === keyOf(now));
   option('없음', null, NONE, !now);
   if (fixed[id]) option('자동으로', null, null, false);
 
@@ -176,7 +180,7 @@ function openMenu(row, button) {
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('wheel', outside, true);
   document.addEventListener('keydown', escape, true);
-  menu.querySelector('button').focus({ preventScroll: true });
+  menu.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
 }
 
 // 우리 버튼을 누를 때 제타의 말풍선 길게 누르기와 겹치지 않게 분리
@@ -190,11 +194,17 @@ for (const type of ['click', 'pointerdown', 'mousedown', 'touchstart', 'contextm
   }, true);
 }
 
-// 프로필에 마우스를 올리면 다시 재생
+// 프로필에 마우스를 잠시 올려 두면 다시 재생. 읽다가 스친 경우는 제외
+const HOVER_DELAY = 200;
+let hover = 0;
 document.addEventListener('mouseover', event => {
+  clearTimeout(hover);
   const row = event.target.closest?.('[data-reaction]');
   const avatar = row?.querySelector(ZETA.avatar);
-  if (avatar && avatar === event.target && !avatar.getAnimations().length && shown.get(row)?.rule) play(row);
+  if (!avatar || avatar !== event.target) return;
+  hover = setTimeout(() => {
+    if (avatar.matches(':hover') && !avatar.getAnimations().length && shown.get(row)?.rule) play(row);
+  }, HOVER_DELAY);
 });
 
 chrome.storage.onChanged.addListener(changes => {

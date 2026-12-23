@@ -21,9 +21,10 @@ test('빈 단어는 무시', () => {
   assert.equal(findReaction('아무 글', [{ words: [''], sticker: 'ask' }]), null);
 });
 test('캐릭터 전용 → 공통 → 기본 순서로 규칙 선택', () => {
-  const mine = [], common = [];
-  assert.equal(rulesFor({ 에리나: mine, [COMMON]: common }, '에리나'), mine);
-  assert.equal(rulesFor({ 에리나: mine, [COMMON]: common }, '다른 캐릭터'), common);
+  const all = sticker => DEFAULT_RULES.map(rule => ({ ...rule, sticker }));
+  const mine = all('😤'), common = all('😝');
+  assert.deepEqual(rulesFor({ 에리나: mine, [COMMON]: common }, '에리나'), mine);
+  assert.deepEqual(rulesFor({ 에리나: mine, [COMMON]: common }, '다른 캐릭터'), common);
   assert.equal(rulesFor({}, '에리나'), DEFAULT_RULES);
   assert.equal(rulesFor({}, 'constructor'), DEFAULT_RULES);
 });
@@ -70,4 +71,15 @@ test('감정이 사라지거나 없다는 문장에는 반응하지 않음', () 
     ['당황해서 할 말이 없었다.', '당황'], ['분노를 감출 수 없었다.', '화남'], ['분노를 숨길 수 없었다.', '화남'], ['한숨을 쉬고 사라졌다.', '한숨'],
     ['얼굴이 붉어졌다. 이내 사라졌다.', '부끄러움'],
   ]) assert.equal(nameFor(text), name, text);
+});
+
+test('꺼 둔 감정에는 자동으로 반응하지 않음', () => {
+  const rules = DEFAULT_RULES.map(rule => ({ ...rule, off: rule.emotion === 'puff' }));
+  assert.equal(findReaction('한숨을 쉬었다.', rules), null);
+});
+
+test('예전에 지운 기본 감정은 꺼진 상태로 돌아옴', () => {
+  const rules = rulesFor({ 하루: DEFAULT_RULES.filter(rule => rule.emotion !== 'puff') }, '하루');
+  assert.equal(rules.length, DEFAULT_RULES.length);
+  assert.equal(rules.find(rule => rule.emotion === 'puff').off, true);
 });

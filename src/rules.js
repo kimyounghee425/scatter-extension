@@ -119,6 +119,7 @@ const EMOTIONS = {
 };
 
 // 기본 리액션. sticker: stickers.js의 이름, effect: effects.js의 등장 효과
+// off: 자동으로 반응하지 않음. 채팅에서 직접 붙이는 것은 가능
 // 유저가 만든 리액션은 emotion 대신 id와 직접 쓴 words를 가짐
 const DEFAULT_RULES = [
   { emotion: 'ask', sticker: 'ask', effect: 'pop' },
@@ -176,6 +177,7 @@ function findReaction(text, rules) {
   const sentences = text.split(/[.!?…\n]+/);
   let best = null;
   for (const rule of rules) {
+    if (rule.off) continue;
     const { sure, hint } = rule.emotion ? EMOTIONS[rule.emotion] : { sure: rule.words, hint: [] };
     const found = search(sentences, sure);
     const sureCount = found.size;
@@ -192,8 +194,11 @@ function findReaction(text, rules) {
 // 저장된 설정에서 캐릭터의 규칙을 고름. 순서: 캐릭터 전용 → 공통 → 기본
 const COMMON = '*';
 function rulesFor(saved, name) {
-  if (name && Object.hasOwn(saved, name)) return saved[name];
-  return Object.hasOwn(saved, COMMON) ? saved[COMMON] : DEFAULT_RULES;
+  const own = [name, COMMON].find(key => key && Object.hasOwn(saved, key));
+  if (!own) return DEFAULT_RULES;
+  // 예전 버전에서 지운 기본 감정은 꺼진 상태로 복원
+  const missing = DEFAULT_RULES.filter(({ emotion }) => !saved[own].some(rule => rule.emotion === emotion));
+  return [...saved[own], ...missing.map(rule => ({ ...rule, off: true }))];
 }
 
 if (typeof module !== 'undefined') module.exports = { EMOTIONS, DEFAULT_RULES, COMMON, keyOf, nameOf, findReaction, rulesFor };
