@@ -1,4 +1,4 @@
-// 스티커 그림. 이름: [뜻, SVG 내용]. preview/index.html과 같은 그림
+// 기본 스티커. 이름: [뜻, SVG 내용]. preview/index.html과 같은 그림
 const O='stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const STICKERS={
  vein:['화남',`<g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"><path d="M10 25q16 1 15-15M39 10q-1 16 15 15M54 39q-16-1-15 15M25 54q1-16-15-15"/></g><g fill="none" stroke="#f0264f" stroke-width="7" stroke-linecap="round"><path d="M10 25q16 1 15-15M39 10q-1 16 15 15M54 39q-16-1-15 15M25 54q1-16-15-15"/></g>`],
@@ -12,5 +12,21 @@ const STICKERS={
  heart:['설렘',`<path d="M32 57C10 41 5 31 5 21 5 7 24 4 32 18 40 4 59 7 59 21c0 10-5 20-27 36z" fill="#ff3d6e" ${O}/><path d="M15 21q1-6 7-7" fill="none" ${O}/>`],
  gloom:['우울',`<rect x="5" y="5" width="54" height="52" rx="8" fill="#514a7a" ${O}/><path d="M15 9v27M24 9v38M33 9v24M42 9v36M51 9v22" stroke="#b9b1ee" stroke-width="4" stroke-linecap="round"/>`]};
 
-const stickerSvg = name =>
-  `<svg viewBox="0 0 64 64" role="img" aria-label="${STICKERS[name][0]}">${STICKERS[name][1]}</svg>`;
+// 스티커 값은 셋 중 하나: 위의 이름, 이모지, 올린 그림(data:image/...)
+const isPicture = value => value.startsWith('data:image/');
+const stickerLabel = value => STICKERS[value]?.[0] ?? (isPicture(value) ? '내 그림' : value);
+
+function stickerNode(value) {
+  if (isPicture(value)) return Object.assign(document.createElement('img'), { src: value, alt: '내 그림' });
+  const box = document.createElement('div');
+  box.innerHTML = '<svg viewBox="0 0 64 64" role="img"></svg>';
+  const svg = box.firstChild;
+  svg.setAttribute('aria-label', stickerLabel(value));
+  if (Object.hasOwn(STICKERS, value)) {
+    svg.innerHTML = STICKERS[value][1];
+  } else {
+    svg.innerHTML = '<text x="32" y="50" font-size="50" text-anchor="middle"></text>';
+    svg.firstChild.textContent = value;
+  }
+  return svg;
+}

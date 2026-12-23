@@ -1,4 +1,4 @@
-[data-reaction] { position: relative; }
+[data-reaction], :has(> .reaction-sticker) { position: relative; }
 
 .reaction-sticker {
   position: absolute;
@@ -11,4 +11,4 @@
   filter: drop-shadow(0 1px 1px #000);
 }
 
-.reaction-sticker svg { display: block; width: 100%; height: 100%; }
+.reaction-sticker > * { display: block; width: 100%; height: 100%; object-fit: contain; }

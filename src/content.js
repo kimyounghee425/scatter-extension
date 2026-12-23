@@ -7,17 +7,26 @@ const seen = new Set();
 // 이 방에서 본 캐릭터 이름. 사이드 패널의 캐릭터 목록에 사용
 const names = new Set();
 
-function setSticker(row, name) {
-  const old = row.querySelector('.reaction-sticker');
-  if ((row.dataset.reaction || '') === name && !!old === !!name) return;
-  old?.remove();
-  delete row.dataset.reaction;
-  if (!name) return;
+// 말풍선 줄마다 지금 붙은 스티커 값과 움직임
+const shown = new WeakMap();
+const stickerOf = row => row.querySelector('.reaction-sticker:not(.leaving)');
+
+function setSticker(row, rule) {
+  const old = stickerOf(row);
+  const before = shown.get(row);
+  if (rule) shown.set(row, rule);
+  if (!!old === !!rule && before?.sticker === rule?.sticker) return;
+  if (old) popOut(old);
+  if (!rule) {
+    delete row.dataset.reaction;
+    return;
+  }
   const sticker = document.createElement('span');
   sticker.className = 'reaction-sticker';
-  sticker.innerHTML = stickerSvg(name);
+  sticker.append(stickerNode(rule.sticker));
   row.append(sticker);
-  row.dataset.reaction = name;
+  row.dataset.reaction = Object.hasOwn(STICKERS, rule.sticker) ? rule.sticker : 'custom';
+  if (old) popIn(sticker);
 }
 
 function scan() {
@@ -36,15 +45,23 @@ function scan() {
       }
       const text = [...row.querySelectorAll(ZETA.action)].map(em => em.textContent).join('\n');
       const rule = on ? findReaction(text, rulesFor(saved, avatar.alt))?.rule : null;
-      setSticker(row, rule?.sticker || '');
+      setSticker(row, rule);
       if (rule && started && item === newest && !seen.has(text)) {
-        playReaction(avatar, row.querySelector('.reaction-sticker'), rule.move);
+        playReaction(avatar, stickerOf(row), rule.move);
       }
       seen.add(text);
     }
   }
   started = true;
 }
+
+// 프로필에 마우스를 올리면 다시 재생
+document.addEventListener('mouseover', event => {
+  const row = event.target.closest?.('[data-reaction]');
+  const avatar = row?.querySelector(ZETA.avatar);
+  if (avatar !== event.target || avatar.getAnimations().length || !stickerOf(row)) return;
+  playReaction(avatar, stickerOf(row), shown.get(row).move);
+});
 
 chrome.storage.onChanged.addListener(changes => {
   if (changes.on) on = changes.on.newValue ?? true;

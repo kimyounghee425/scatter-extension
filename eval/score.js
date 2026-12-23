@@ -1,4 +1,4 @@
-// 감정별 시험 문장 채점. AI가 단어 목록을 모르는 상태로 쓴 문장
+// 규칙을 다듬을 때 쓴 문장 채점. AI가 단어 목록을 모르는 상태로 쓴 문장
 // 라벨마다 번갈아 보강용(dev)과 채점용(test)으로 나눔. 실행: node eval/score.js [dev]
 const { DEFAULT_RULES, findReaction } = require('../src/rules.js');
 const seen = {};

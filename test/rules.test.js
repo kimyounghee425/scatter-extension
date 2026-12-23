@@ -33,6 +33,17 @@ test('같은 단어의 반복은 한 번으로 계산', () => {
   assert.equal(sticker('웃었다. 또 웃었다. 분노로 주먹을 쥐었다.'), 'vein');
 });
 test('띄어 쓴 단어는 한 문장에 순서대로 있을 때만 적용', () => {
-  assert.equal(sticker('고개를 아주 살짝 기울였다.'), 'ask');
-  assert.equal(sticker('고개를 들었다. 우산을 기울였다.'), undefined);
+  const rules = [{ words: ['고개 기울'], sticker: 'ask', move: 'tilt' }];
+  assert.ok(findReaction('고개를 아주 살짝 기울였다.', rules));
+  assert.equal(findReaction('고개를 들었다. 우산을 기울였다.', rules), null);
+  assert.equal(findReaction('기울어진 간판 아래에서 고개를 들었다.', rules), null);
+});
+test('애매한 표현은 둘 이상 모여야 반응', () => {
+  assert.equal(sticker('눈이 가늘어졌다.'), undefined);
+  assert.equal(sticker('눈이 가늘어졌다. 목소리가 낮아졌다.'), 'vein');
+});
+test('확실한 표현은 하나만 나와도 반응', () => assert.equal(sticker('짜증이 치밀었다.'), 'vein'));
+test('유저가 추가한 단어가 항상 우선', () => {
+  const mine = { words: ['초콜릿'], sticker: '😝', move: 'hop' };
+  assert.equal(findReaction('한숨을 쉬며 짜증을 냈다. 초콜릿을 집었다.', [...DEFAULT_RULES, mine]).rule, mine);
 });
