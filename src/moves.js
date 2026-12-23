@@ -32,12 +32,12 @@ const MOVES = {
     sticker: { opacity: [1, 0.3, 1, 0.3, 1], scale: ['1', '0.8', '1.25', '0.8', '1'] },
   },
   drip: {
-    label: '주르륵 흐르기',
+    label: '주르륵',
     avatar: { translate: ['0', '-2px', '2px', '-2px', '2px', '0'] },
     sticker: { translate: ['0 -20%', '0 45%', '0 45%', '0'], opacity: [1, 1, 0, 1] },
   },
   drift: {
-    label: '둥실 흘러가기',
+    label: '둥실둥실',
     avatar: { translate: ['0', '0 5px', '0 5px', '0'] },
     sticker: { translate: ['0', '40% -20%', '40% -20%', '0'], opacity: [1, 0.3, 0.3, 1] },
   },

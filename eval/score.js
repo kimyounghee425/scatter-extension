@@ -7,6 +7,8 @@ for (const item of require('./sentences.json')) {
   const n = (seen[item.label] = (seen[item.label] ?? -1) + 1);
   sets[n % 2 ? 'test' : 'dev'].push(item);
 }
+// 규칙을 고정한 뒤 한 번만 채점한 문장. 이 점수를 보고 규칙을 고치면 새 문장으로 교체할 것
+sets.final = require('./final.json');
 for (const [name, items] of Object.entries(sets)) {
   const count = {};
   for (const { label, text } of items) {
